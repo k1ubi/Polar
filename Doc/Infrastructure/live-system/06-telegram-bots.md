@@ -5,7 +5,7 @@ Both bots are Python programs built on `python-telegram-bot` 22.8 and run as sys
 
 ## Owner bot (`@owner_bot`)
 
-File: `/home/<user>/polar/bot/polar-bot.py`.
+File: `/home/<user>/Polar/live/bot/polar-bot.py`.
 
 It answers one Telegram chat only, the owner's. Messages from any other chat are ignored.
 
@@ -50,7 +50,7 @@ not lost.
 
 ## Customer bot
 
-File: `/home/<user>/polar/bot/polar-user-bot.py`. Handle: `@customer_bot`.
+File: `/home/<user>/Polar/live/bot/polar-user-bot.py`. Handle: `@customer_bot`.
 
 Lets other people copy Polar's trades on their own Bitget accounts. At the time of writing nobody is
 registered, and it has not been tried on a real customer account.
