@@ -25,7 +25,7 @@ digraph polar {
   }
 
   claude [label="Claude Sonnet 5.5\nentry review (scanner)\nmismatch explanation (audit)", fillcolor="#efe0f7"];
-  gh     [label="GitHub, private repos\nOpenAliceBackup, Polar", fillcolor="#eeeeee"];
+  gh     [label="GitHub\nOpenAliceBackup (private), Polar", fillcolor="#eeeeee"];
 
   subgraph cluster_oa {
     label="OpenAlice 0.94.1 (service 'openalice', web UI 127.0.0.1:<port>)"; style="rounded"; color="#2b6cb0"; fontsize=11;

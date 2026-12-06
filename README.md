@@ -25,6 +25,8 @@ lib/indicators.py               → pure-numpy RSI, EMA, ATR, z-score, rvol, cor
 lib/config.py                   → loads live/.env, exposes TG_TOKEN / TG_CHAT
 ```
 
+The `live/` runtime folder is not part of this repository (it holds credentials and state and is backed up privately).
+
 State is stored as JSON files in `live/state/`. Everything is append-only or atomic-replace — no database required.
 
 ---

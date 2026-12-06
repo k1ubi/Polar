@@ -17,6 +17,8 @@ $EDITOR .env
 ```bash
 mkdir -p ~/.config/systemd/user
 cp deploy/systemd/*.service ~/.config/systemd/user/
+# The units use /home/<user>/Polar as WorkingDirectory: replace <user> with your login name
+sed -i "s|/home/<user>|$HOME|" ~/.config/systemd/user/polar-*.service
 systemctl --user daemon-reload
 systemctl --user enable --now polar-vpa.service polar-weekend-hunter.service
 ```
