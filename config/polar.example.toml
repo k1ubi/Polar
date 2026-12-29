@@ -1,0 +1,52 @@
+# Polar example config. Secrets are NEVER put here: Telegram uses POLAR_TELEGRAM_TOKEN / POLAR_TELEGRAM_CHAT_ID from the environment.
+[engine]
+mode = "paper"                 # the only mode that exists so far
+
+[broker.paper]
+equity = 10000.0
+fee_rate = 0.0006
+
+# --- cores: swappable strategies (they only propose) ---
+[[cores]]
+type = "ma_cross"
+symbols = ["BTCUSDT"]
+fast = 5
+slow = 20
+
+# --- rules: every proposal must pass all of these, in order ---
+[[rules]]
+type = "require_stop"
+[[rules]]
+type = "min_risk_reward"
+minimum = 2.0
+[[rules]]
+type = "one_position_per_symbol"
+[[rules]]
+type = "max_open_positions"
+limit = 3
+[[rules]]
+type = "daily_loss_limit"
+limit_pct = 0.03
+[[rules]]
+type = "drawdown_breaker"
+limit_pct = 0.10
+[[rules]]
+type = "risk_per_trade"          # sizing last, after everything that can reject
+risk_pct = 0.01
+max_leverage = 3.0
+
+# --- guardians: independent watchers (alert / pause a core / halt entries; they never close positions) ---
+[[guardians]]
+type = "data_freshness"
+symbols = ["BTCUSDT"]
+max_age_s = 7200
+[[guardians]]
+type = "broker_drift"
+[[guardians]]
+type = "core_health"
+max_consecutive_errors = 3
+
+# --- connectors ---
+[telegram]
+enabled = false
+approval_timeout_s = 300       # no answer in time = the position is NOT closed

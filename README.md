@@ -1,34 +1,38 @@
+# Polar
+
+A general-purpose trading system built from four swappable parts.
+
+| Part | Job | Lives in |
+|---|---|---|
+| **Cores** | The strategies. They only *propose* a trade (entry, stop, target). They cannot size, place or close anything. | `src/polar/cores/` |
+| **Rules** | Everything a trade must satisfy: stop required, minimum risk:reward, risk-based sizing, position limits, daily loss limit, drawdown breaker. Every proposal passes all of them, in order. | `src/polar/rules/` |
+| **Guardians** | Independent watchers that make sure the strategies and the system are working: stale data, drift against the broker, a failing core. They alert, pause one core, or halt new entries. They can never close a position. | `src/polar/guardians/` |
+| **Connectors** | Everything that touches the outside world: brokers, data, Telegram (notifications and the approval gate). | `src/polar/connectors/` |
+
 ```
-0xkyubi@lab:~/Polar $ whoami
-──────────────────────────────────────────────────────────────────
-modular algo-trading system — swappable strategy cores
-driven by a shared engine. bitget USDT-M perpetuals.
-no position closes without explicit telegram approval.
-```
-
-**`// architecture`**
-
-```
-scanner.py     (every 15 min)   → scans 20 perps, scores setups, places ENTRY limit orders
-guardian.py    (every  5 min)   → watches open positions: cancel stale entries, place TP,
-                                   trailing, send close-approval requests to Telegram
-portfolio.py   (every 15 min)   → equity history, 10% drawdown circuit breaker,
-                                   delta & BTC-correlation advisory
-regime.py      (every  1 h)     → BTC 4h/1d trend + futures basis + options skew → regime.json
-audit.py       (daily)          → cross-checks state files against broker; Sonnet explains issues
-
-polar-bot.py                    → Telegram control bot (@owner_bot)
-polar-user-bot.py               → customer copy-trading bot (@customer_bot)
-
-lib/broker.py                   → ccxt Bitget USDT-M wrapper
-lib/indicators.py               → pure-numpy RSI, EMA, ATR, z-score, rvol, correlation
-lib/config.py                   → loads live/.env, exposes TG_TOKEN / TG_CHAT
+core.on_bar() -> TradeIntent -> RuleSet (reject / resize / approve) -> Broker.open()
+                                          ^                                 |
+          Guardians watch data, broker state and cores; they can halt entries or pause a core
 ```
 
-The `live/` runtime folder is not part of this repository (it holds credentials and state and is backed up privately).
+## Safety invariants (tested)
+- A core cannot choose its own size past the rules.
+- No position is closed by hand without explicit approval. Without an approver, every close request is denied. Telegram approval accepts only the configured chat, and silence, error or timeout mean no. Resting stop/target orders placed with the entry are not discretionary closes.
+- A crashing guardian halts entries; a crashing core is isolated and then paused.
+- Only `mode = "paper"` exists. Live broker connectors are not implemented yet, and the config refuses anything else.
+- Secrets come from the environment (`POLAR_TELEGRAM_TOKEN`, `POLAR_TELEGRAM_CHAT_ID`), never from the repo or the config file.
 
-State is stored as JSON files in `live/state/`. Everything is append-only or atomic-replace — no database required.
+## Use
+```bash
+pip install -e .[dev]
+pytest
+python -m polar replay config/polar.example.toml candles.csv   # ts,symbol,open,high,low,close,volume
+```
 
----
+## Add a part
+- **Core**: subclass `Core`, return `TradeIntent`s from `on_bar`, register it in `factory.CORES`.
+- **Rule**: subclass `Rule`, return approve / resize / reject, register it in `factory.RULES`.
+- **Guardian**: subclass `Guardian`, return events, register it in `factory.GUARDIANS`.
+- **Broker**: implement `connectors.base.Broker` (the stop and target must be placed together with the entry).
 
-`.: . . : <[ end of transmission ]> : . :.`
+The previous strategy-specific code (VPA, Weekend Hunter, Bitget) is on the `archive/legacy` branch.

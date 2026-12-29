@@ -13,12 +13,9 @@ build/
 
 # Runtime data — restored from backups or re-fetched on first run
 backups/
-Core/*/data/*
-!Core/*/data/.gitkeep
-Engines/*/data/*
-!Engines/*/data/.gitkeep
-Research/data/*
-!Research/data/.gitkeep
+data/
+state/
+*.csv
 
 # Editor / OS
 .DS_Store
