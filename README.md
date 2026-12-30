@@ -25,11 +25,29 @@ core.on_bar() -> TradeIntent -> RuleSet (reject / resize / approve) -> Broker.op
 ## Install and use
 ```bash
 pipx install .                      # puts `polar` on PATH (no dependencies, stdlib only)
-mkdir -p ~/.config/polar && cp config/polar.example.toml ~/.config/polar/polar.toml
+mkdir -p ~/.config/polar ~/.local/state/polar && cp config/polar.example.toml ~/.config/polar/polar.toml
 polar check ~/.config/polar/polar.toml
-polar replay ~/.config/polar/polar.toml candles.csv   # ts,symbol,open,high,low,close,volume
+polar replay ~/.config/polar/polar.toml candles.csv      # ts,symbol,open,high,low,close,volume (console output)
+polar run ~/.config/polar/polar.toml                     # paper trading on Bitget's public candles + Telegram panel
 ```
-Development: `pip install -e .[dev] && pytest`. Paper mode only; there is no live trading and no daemon yet.
+Development: `pip install -e .[dev] && pytest`. Paper mode only; there is no live trading.
+
+## Telegram control panel
+Put `POLAR_TELEGRAM_TOKEN` and `POLAR_TELEGRAM_CHAT_ID` (your private chat) in `~/.config/polar/env` (mode 600) and set
+`[telegram] enabled = true`. Only that chat is served; everyone else is ignored without a reply.
+
+| | |
+|---|---|
+| 📊 📈 💰 📜 | status, open positions, profit and loss, last trades |
+| 🧠 🛡 | cores (⏸ pause / ▶️ resume each one), guardians and rules |
+| 🛑 ▶️ | halt new entries / resume (both ask to confirm) |
+| 🔻 | close a position: two taps, then it closes |
+
+A core's own close request arrives as ✅ Approve / ❌ Deny buttons. Silence or a timeout means no close **and new
+entries pause** until you resume. Only `polar run` listens to the bot; `polar replay` prints to the console unless `--telegram`.
+
+State (paper account, halt, paused cores) is saved to `~/.local/state/polar/state.json`, so a restart keeps it.
+Run as a service: copy `deploy/polar.service` to `~/.config/systemd/user/` and `systemctl --user enable --now polar`.
 
 ## Add a part
 - **Core**: subclass `Core`, return `TradeIntent`s from `on_bar`, register it in `factory.CORES`.
