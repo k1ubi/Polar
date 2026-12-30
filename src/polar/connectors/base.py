@@ -25,13 +25,25 @@ class Broker(ABC):
         """Simulated brokers use this to trigger resting stops/targets; real brokers return []."""
         return []
 
+    def last_close(self, symbol: str) -> tuple[float, float, str] | None:
+        """(exit price, pnl, why) of the most recent close of `symbol`, if the broker keeps that."""
+        return None
+
 
 class Notifier(ABC):
     @abstractmethod
     def send(self, text: str) -> None: ...
 
+    def flush(self) -> None:
+        """Deliver anything still buffered. Notifiers that do not buffer have nothing to do."""
+
+    def pump(self) -> None:
+        """Called regularly by the runner: deliver buffered text if the rate limit allows."""
+
 
 class Approver(ABC):
+    outcome: str = "denied"          # approved | denied | timeout | error  (set by every approve_close call)
+
     @abstractmethod
     def approve_close(self, request: CloseRequest) -> bool:
         """True only on an explicit yes. Anything else (timeout, error, silence) must be False."""

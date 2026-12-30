@@ -21,10 +21,15 @@ def load_candles(path: str) -> dict[datetime, dict[str, Candle]]:
 
 
 def main(argv: list[str]) -> int:
+    use_telegram = "--telegram" in argv
+    argv = [a for a in argv if a != "--telegram"]
     if len(argv) != 2:
-        print("usage: python -m polar replay <config.toml> <candles.csv>", file=sys.stderr)
+        print("usage: polar replay <config.toml> <candles.csv> [--telegram]", file=sys.stderr)
         return 2
-    engine = build_engine(load_config(argv[0]))
+    cfg = load_config(argv[0])
+    if not use_telegram:
+        cfg["telegram"] = {"enabled": False}          # a replay prints to the console; it must not compete with the service for the bot
+    engine = build_engine(cfg)
     start = engine.broker.equity()
     opened = rejected = 0
     for ts, candles in load_candles(argv[1]).items():
@@ -35,4 +40,6 @@ def main(argv: list[str]) -> int:
     n = len(b.closed) if isinstance(b, PaperBroker) else 0
     print(f"opened {opened}, rejected by rules {rejected}, closed {n} ({wins} winners), open now {len(b.positions())}")
     print(f"equity {start:.2f} -> {b.equity():.2f}" + (f"   HALTED: {engine.halt_reason}" if engine.halted else ""))
+    if engine.notifier:
+        engine.notifier.flush()
     return 0

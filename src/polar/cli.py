@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .factory import build_engine, load_config
+from .factory import build_engine, build_runner, load_config
 from .replay import main as replay_main
 
 ENV_FILE = Path(os.environ.get("POLAR_ENV_FILE", "~/.config/polar/env")).expanduser()
@@ -25,7 +25,7 @@ def load_env_file(path: Path = ENV_FILE) -> None:
             os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
-USAGE = "usage: polar {check <config.toml> | replay <config.toml> <candles.csv> | version}"
+USAGE = "usage: polar {run <config.toml> | check <config.toml> | replay <config.toml> <candles.csv> [--telegram] | version}"
 
 
 def check(path: str) -> int:
@@ -46,6 +46,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if argv[:1] == ["check"] and len(argv) == 2:
             return check(argv[1])
+        if argv[:1] == ["run"] and len(argv) == 2:
+            build_runner(load_config(argv[1])).run_forever()
+            return 0
         if argv[:1] == ["replay"]:
             return replay_main(argv[1:])
     except (OSError, ValueError, KeyError, TypeError) as exc:

@@ -50,6 +50,23 @@ class PaperBroker(Broker):
             return [pos]
         return []
 
+    def last_close(self, symbol: str):
+        for pos, price, pnl, why in reversed(self.closed):
+            if pos.symbol == symbol:
+                return price, pnl, why
+        return None
+
+    def to_dict(self) -> dict:
+        pd = lambda p: {"core": p.core, "symbol": p.symbol, "side": p.side.value, "size": p.size, "entry": p.entry, "stop": p.stop, "target": p.target}
+        return {"cash": self.cash, "last": self._last, "positions": [pd(p) for p in self._positions.values()],
+                "closed": [{"position": pd(p), "exit": x, "pnl": pnl, "why": why} for p, x, pnl, why in self.closed[-200:]]}
+
+    def load_dict(self, d: dict) -> None:
+        mk = lambda x: Position(x["core"], x["symbol"], Side(x["side"]), x["size"], x["entry"], x["stop"], x["target"])
+        self.cash, self._last = d["cash"], dict(d.get("last", {}))
+        self._positions = {x["symbol"]: mk(x) for x in d.get("positions", [])}
+        self.closed = [(mk(c["position"]), c["exit"], c["pnl"], c["why"]) for c in d.get("closed", [])]
+
     def _settle(self, pos: Position, price: float, why: str) -> None:
         pnl = pos.pnl(price) - price * pos.size * self.fee_rate
         self.cash += pnl
