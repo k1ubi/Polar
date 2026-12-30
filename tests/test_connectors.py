@@ -35,13 +35,16 @@ def test_paper_short_pnl():
 
 class FakeTelegram:
     def __init__(self, updates):
-        self.updates, self.sent = list(updates), []
+        self.updates, self.sent, self.calls = list(updates), [], []
 
     def __call__(self, method, payload):
+        self.calls.append((method, payload))
         if method == "sendMessage":
-            self.sent.append(payload["text"]); return {"ok": True}
-        batch, self.updates = self.updates, []
-        return {"result": batch}
+            self.sent.append(payload["text"]); return {"ok": True, "result": {"message_id": 42}}
+        if method == "getUpdates":
+            batch, self.updates = self.updates, []
+            return {"result": batch}
+        return {"ok": True}
 
 
 def upd(i, chat, text):
@@ -74,3 +77,43 @@ def test_transport_failure_means_no():
 def test_notifier_sends():
     tg = FakeTelegram([]); TelegramNotifier(111, tg).send("hi")
     assert tg.sent == ["hi"]
+
+
+def tap(i, chat, data, cb_id="cb1"):
+    return {"update_id": i, "callback_query": {"id": cb_id, "data": data, "message": {"chat": {"id": chat}}}}
+
+
+def test_buttons_have_emojis_and_ids():
+    tg = FakeTelegram([tap(1, 111, "deny:1")])
+    approver(tg).approve_close(REQ)
+    kb = next(p for m, p in tg.calls if m == "sendMessage")["reply_markup"]["inline_keyboard"][0]
+    assert [b["text"] for b in kb] == ["✅ Approve close", "❌ Deny"]
+    assert [b["callback_data"] for b in kb] == ["approve:1", "deny:1"]
+
+
+def test_button_tap_approves_only_from_the_right_chat_for_the_open_request():
+    assert approver(FakeTelegram([tap(1, 111, "approve:1")])).approve_close(REQ) is True
+    assert approver(FakeTelegram([tap(1, 999, "approve:1")])).approve_close(REQ) is False       # stranger taps
+    assert approver(FakeTelegram([tap(1, 111, "approve:7")])).approve_close(REQ) is False       # stale button
+    assert approver(FakeTelegram([tap(1, 111, "deny:1")])).approve_close(REQ) is False
+    assert approver(FakeTelegram([tap(1, 111, "bogus")])).approve_close(REQ) is False
+
+
+def test_buttons_are_removed_and_result_reported():
+    tg = FakeTelegram([tap(1, 111, "approve:1")])
+    approver(tg).approve_close(REQ)
+    methods = [m for m, _ in tg.calls]
+    assert "answerCallbackQuery" in methods and "editMessageReplyMarkup" in methods
+    assert tg.sent[-1].startswith("✅ Closing X")
+    tg = FakeTelegram([])
+    approver(tg).approve_close(REQ)
+    assert tg.sent[-1].startswith("🛑 X stays open")                                            # timeout also cleans up
+
+
+def test_cleanup_failure_cannot_flip_the_decision():
+    class Flaky(FakeTelegram):
+        def __call__(self, method, payload):
+            if method in ("answerCallbackQuery", "editMessageReplyMarkup"):
+                raise OSError("down")
+            return super().__call__(method, payload)
+    assert approver(Flaky([tap(1, 111, "approve:1")])).approve_close(REQ) is True
