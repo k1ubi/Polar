@@ -40,3 +40,13 @@ def test_replay_runs_end_to_end(tmp_path, capsys):
     assert main([str(ROOT / "config/polar.example.toml"), str(p)]) == 0
     out = capsys.readouterr().out
     assert "opened" in out and "equity" in out
+
+
+def test_cli_check_and_usage(tmp_path, capsys):
+    from polar.cli import main
+    assert main(["check", "config/polar.example.toml"]) == 0
+    assert "mode=paper" in capsys.readouterr().out
+    bad = tmp_path / "live.toml"
+    bad.write_text('[engine]\nmode = "live"\n')
+    assert main(["check", str(bad)]) == 1                     # live is refused
+    assert main([]) == 2

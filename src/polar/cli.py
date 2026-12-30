@@ -1,0 +1,40 @@
+"""Command line: `polar check <config>` validates a config, `polar replay <config> <candles.csv>` runs it on history."""
+from __future__ import annotations
+
+import sys
+
+from . import __version__
+from .factory import build_engine, load_config
+from .replay import main as replay_main
+
+USAGE = "usage: polar {check <config.toml> | replay <config.toml> <candles.csv> | version}"
+
+
+def check(path: str) -> int:
+    cfg = load_config(path)
+    engine = build_engine(cfg)
+    print(f"ok: mode={cfg.get('engine', {}).get('mode', 'paper')}, cores={[c.name for c in engine.cores]}, "
+          f"rules={[r.name for r in engine.rules.rules]}, guardians={[g.name for g in engine.guardians]}, "
+          f"telegram={'on' if cfg.get('telegram', {}).get('enabled') else 'off'}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    try:
+        if argv[:1] == ["version"]:
+            print(__version__)
+            return 0
+        if argv[:1] == ["check"] and len(argv) == 2:
+            return check(argv[1])
+        if argv[:1] == ["replay"]:
+            return replay_main(argv[1:])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    print(USAGE, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

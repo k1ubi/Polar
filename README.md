@@ -22,12 +22,14 @@ core.on_bar() -> TradeIntent -> RuleSet (reject / resize / approve) -> Broker.op
 - Only `mode = "paper"` exists. Live broker connectors are not implemented yet, and the config refuses anything else.
 - Secrets come from the environment (`POLAR_TELEGRAM_TOKEN`, `POLAR_TELEGRAM_CHAT_ID`), never from the repo or the config file.
 
-## Use
+## Install and use
 ```bash
-pip install -e .[dev]
-pytest
-python -m polar replay config/polar.example.toml candles.csv   # ts,symbol,open,high,low,close,volume
+pipx install .                      # puts `polar` on PATH (no dependencies, stdlib only)
+mkdir -p ~/.config/polar && cp config/polar.example.toml ~/.config/polar/polar.toml
+polar check ~/.config/polar/polar.toml
+polar replay ~/.config/polar/polar.toml candles.csv   # ts,symbol,open,high,low,close,volume
 ```
+Development: `pip install -e .[dev] && pytest`. Paper mode only; there is no live trading and no daemon yet.
 
 ## Add a part
 - **Core**: subclass `Core`, return `TradeIntent`s from `on_bar`, register it in `factory.CORES`.

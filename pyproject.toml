@@ -5,6 +5,9 @@ description = "General-purpose trading system: swappable cores, guardians, rules
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+polar = "polar.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest"]
 
