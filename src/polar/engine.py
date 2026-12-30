@@ -165,6 +165,7 @@ class Engine:
                     self._notify(f"🚫 Rule {verdict.rule} rejected {intent.side.value} {intent.symbol}: {verdict.reason}")
                     continue
                 pos = self.broker.open(verdict.intent)
+                pos.opened_at = now
                 self.ledger[pos.symbol] = pos.size * pos.side.sign
                 res.opened.append(pos)
                 icon = "🟢" if pos.side is Side.LONG else "🔴"

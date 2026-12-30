@@ -11,13 +11,14 @@ from .bot import BotApprover, TelegramBot
 from .connectors.bitget_feed import BitgetFeed
 from .connectors.telegram import TelegramNotifier, http_transport
 from .cores.ma_cross import MaCross
+from .cores.vpa import Vpa
 from .engine import Engine
 from .guardians.library import BrokerDrift, CoreHealth, DataFreshness
 from .rules.base import RuleSet
 from .rules.library import (DailyLossLimit, DrawdownBreaker, MaxOpenPositions, MinRiskReward, OnePositionPerSymbol,
                             RequireStop, RiskPerTrade)
 
-CORES = {"ma_cross": MaCross}
+CORES = {"ma_cross": MaCross, "vpa": Vpa}
 RULES = {c.name: c for c in (RequireStop, MinRiskReward, RiskPerTrade, MaxOpenPositions, OnePositionPerSymbol, DailyLossLimit, DrawdownBreaker)}
 GUARDIANS = {c.name: c for c in (DataFreshness, BrokerDrift, CoreHealth)}
 

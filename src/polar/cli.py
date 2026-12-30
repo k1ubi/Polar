@@ -25,7 +25,7 @@ def load_env_file(path: Path = ENV_FILE) -> None:
             os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
-USAGE = "usage: polar {run <config.toml> | check <config.toml> | replay <config.toml> <candles.csv> [--telegram] | version}"
+USAGE = "usage: polar {run <config.toml> | check <config.toml> | replay <config.toml> <candles.csv> [--telegram] | backtest <config.toml> [options] | version}"
 
 
 def check(path: str) -> int:
@@ -49,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
         if argv[:1] == ["run"] and len(argv) == 2:
             build_runner(load_config(argv[1])).run_forever()
             return 0
+        if argv[:1] == ["backtest"]:
+            from .backtest import main as bt_main
+            return bt_main(argv[1:])
         if argv[:1] == ["replay"]:
             return replay_main(argv[1:])
     except (OSError, ValueError, KeyError, TypeError) as exc:

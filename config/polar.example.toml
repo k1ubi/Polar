@@ -7,18 +7,21 @@ equity = 10000.0
 fee_rate = 0.0006
 
 # --- cores: swappable strategies (they only propose) ---
+# VPA: volume-validated breakouts out of congestion; 4h gives context and trend, 1h gives the entry. Swing: no time exits.
 [[cores]]
-type = "ma_cross"
-symbols = ["BTCUSDT"]
-fast = 5
-slow = 20
+type = "vpa"
+symbols = ["BTCUSDT", "ETHUSDT"]
+# every confirmation gate can be switched off to measure what it adds:
+# gate_volume  gate_spread  gate_congestion  gate_trend  gate_confirm
+# stop_mode = "zone"           # "zone" = far side of the congestion zone, "mid" = its midpoint
+# target_mult = 2.0
 
 # --- rules: every proposal must pass all of these, in order ---
 [[rules]]
 type = "require_stop"
 [[rules]]
 type = "min_risk_reward"
-minimum = 2.0
+minimum = 1.5
 [[rules]]
 type = "one_position_per_symbol"
 [[rules]]

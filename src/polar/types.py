@@ -75,6 +75,7 @@ class Position:
     entry: float
     stop: float
     target: float | None = None
+    opened_at: datetime | None = None
 
     def pnl(self, price: float) -> float:
         return (price - self.entry) * self.size * self.side.sign

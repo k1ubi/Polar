@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_example_config_builds_and_is_paper_only():
     e = build_engine(load_config(ROOT / "config/polar.example.toml"))
-    assert [c.name for c in e.cores] == ["ma_cross"] and len(e.rules.rules) == 7 and len(e.guardians) == 3
+    assert [c.name for c in e.cores] == ["vpa"] and len(e.rules.rules) == 7 and len(e.guardians) == 3
 
 
 def test_live_mode_is_refused():
