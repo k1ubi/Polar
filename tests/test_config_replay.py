@@ -50,3 +50,15 @@ def test_cli_check_and_usage(tmp_path, capsys):
     bad.write_text('[engine]\nmode = "live"\n')
     assert main(["check", str(bad)]) == 1                     # live is refused
     assert main([]) == 2
+
+
+def test_env_file_loaded_but_real_env_wins(tmp_path, monkeypatch):
+    from polar.cli import load_env_file
+    f = tmp_path / "env"
+    f.write_text("# c\nPOLAR_T1=file\nPOLAR_T2='quoted'\n")
+    monkeypatch.setenv("POLAR_T1", "real")
+    monkeypatch.delenv("POLAR_T2", raising=False)
+    load_env_file(f)
+    import os
+    assert os.environ["POLAR_T1"] == "real" and os.environ["POLAR_T2"] == "quoted"
+    monkeypatch.delenv("POLAR_T2")

@@ -1,11 +1,29 @@
 """Command line: `polar check <config>` validates a config, `polar replay <config> <candles.csv>` runs it on history."""
 from __future__ import annotations
 
+import os
 import sys
+from pathlib import Path
 
 from . import __version__
 from .factory import build_engine, load_config
 from .replay import main as replay_main
+
+ENV_FILE = Path(os.environ.get("POLAR_ENV_FILE", "~/.config/polar/env")).expanduser()
+
+
+def load_env_file(path: Path = ENV_FILE) -> None:
+    """Read KEY=VALUE lines from a private file outside the repo; real environment variables win."""
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
 
 USAGE = "usage: polar {check <config.toml> | replay <config.toml> <candles.csv> | version}"
 
@@ -21,6 +39,7 @@ def check(path: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    load_env_file()
     try:
         if argv[:1] == ["version"]:
             print(__version__)
